@@ -21,7 +21,7 @@ const islands=[
 
 function chartTexture(wide){
   const canvas=document.createElement('canvas');
-  canvas.width=wide?1440:900;canvas.height=wide?900:1330;
+  canvas.width=wide?1920:1280;canvas.height=wide?1200:1920;
   const ctx=canvas.getContext('2d');
   const w=canvas.width,h=canvas.height;
   ctx.scale(w,h);

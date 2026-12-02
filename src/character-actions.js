@@ -1,9 +1,9 @@
 import * as T from 'three';
 
-const ball=new T.IcosahedronGeometry(1,1);
+const ball=new T.SphereGeometry(1,18,12);
 const flake=new T.DodecahedronGeometry(1,0);
 const crystal=new T.OctahedronGeometry(1);
-const mat=(color,options={})=>new T.MeshStandardMaterial({color,roughness:.78,flatShading:true,...options});
+const mat=(color,options={})=>new T.MeshStandardMaterial({color,roughness:.78,...options});
 const smooth=(t,a,b)=>T.MathUtils.smoothstep(t,a,b);
 function put(parent,geometry,material,name,x,y,z,a=1,b=a,c=a){
   const item=new T.Mesh(geometry,material);item.name=name;

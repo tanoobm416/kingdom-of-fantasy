@@ -7,6 +7,8 @@ import {createEncounter} from './encounter.js';
 import {createKingdomMap} from './kingdom-map.js';
 import {kingdoms,createKingdom,realmView,allowsRealmTransition} from './kingdoms.js';
 
+import {displayRatio} from './sculpt.js';
+
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export async function createWorld({stage,discover,caption,gesture,showCaption,sound,gateButton,returnButton,mapTitle,mapChoices}){
@@ -30,7 +32,6 @@ export async function createWorld({stage,discover,caption,gesture,showCaption,so
     throw error;
   }
   model.portal.add(castle);
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.45));
   renderer.toneMapping=T.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.16;
   renderer.shadowMap.enabled=true;
@@ -77,6 +78,7 @@ export async function createWorld({stage,discover,caption,gesture,showCaption,so
   function resize(){
     const w=stage.clientWidth,h=stage.clientHeight;
     if(!w||!h)return;
+    renderer.setPixelRatio(displayRatio(w,h,window.devicePixelRatio));
     renderer.setSize(w,h,false);
     nav.resize(w,h);
     if(realm==='map'){

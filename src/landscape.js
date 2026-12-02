@@ -40,7 +40,7 @@ export function dressLandscape(scene){
   const landGeo=new T.IcosahedronGeometry(1,1);
   const ranges=[{r:35,c:0x67847b,count:22},{r:57,c:0x86a393,count:22},{r:83,c:0x9bae9a,count:18}];
   for(const {r,c,count} of ranges){
-    const material=new T.MeshLambertMaterial({color:c,flatShading:true});
+    const material=new T.MeshLambertMaterial({color:c});
     const hills=new T.InstancedMesh(landGeo,material,count*3);
     const part=new T.Object3D();
     let index=0;

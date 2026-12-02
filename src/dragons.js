@@ -1,5 +1,6 @@
 import {realmEncounters} from './realm-life.js';
 import * as T from 'three';
+import {weatheredRock} from './sculpt.js';
 
 const v=(x,y,z)=>new T.Vector3(x,y,z);
 const dark=0x251923;
@@ -7,24 +8,33 @@ const dark=0x251923;
 function createDragon(color,membrane,size,rainbow=false){
   const root=new T.Group();
   root.scale.setScalar(size);
-  const scales=new T.MeshStandardMaterial({color,roughness:.66,flatShading:true});
+  const scales=new T.MeshStandardMaterial({color,roughness:.66});
   const plates=new T.MeshStandardMaterial({color:0x432433,roughness:.85});
   const ivory=new T.MeshStandardMaterial({color:0xeac798,roughness:.67});
   const skin=new T.MeshStandardMaterial({color:membrane,side:T.DoubleSide,roughness:.8});
   const eye=new T.MeshBasicMaterial({color:rainbow?0xffeee0:0xffdc77});
   const crests=[0x50a3c6,0x776ab5,0x4682b0,0x329286,0xdb9254].map(color=>new T.MeshStandardMaterial({color,roughness:.78}));
-  const sphere=new T.IcosahedronGeometry(1,1);
+  const sphere=new T.SphereGeometry(1,20,14);
   function ellipsoid(parent,material,x,y,z,sx,sy,sz){
     const o=new T.Mesh(sphere,material);o.position.set(x,y,z);o.scale.set(sx,sy,sz);parent.add(o);return o;
   }
   function bone(parent,material,a,b,base,tip){
     const d=b.clone().sub(a);
-    const o=new T.Mesh(new T.CylinderGeometry(tip,base,d.length(),6),material);
+    const o=new T.Mesh(new T.CylinderGeometry(tip,base,d.length(),12),material);
     o.position.copy(a).lerp(b,.5);o.quaternion.setFromUnitVectors(v(0,1,0),d.normalize());parent.add(o);
     return o;
   }
   ellipsoid(root,scales,0,0,0,.46,.36,1);
   ellipsoid(root,rainbow?new T.MeshStandardMaterial({color:0xc6bdba}):ivory,0,-.18,.6,.29,.24,.56);
+  if(rainbow){
+    const belly=new T.MeshStandardMaterial({color:0xcdd0cf,roughness:.53});
+    const plates=[[.44,-.24,.27],[.62,-.18,.25],[.77,-.08,.24],[.89,.015,.218],[1,.126,.199],[1.1,.227,.175],[1.185,.318,.15]];
+    for(const [z,y,w] of plates){
+      const plate=ellipsoid(root,belly,0,y,z+.126,w,.067,.107);
+      plate.rotation.x=-.34;
+      plate.name='Rainbow Dragon’s silver belly plates';
+    }
+  }
   const neck=[v(0,.04,.43),v(0,.26,.87),v(0,.60,1.21),v(0,.67,1.48)];
   neck.slice(1).forEach((p,i)=>bone(root,scales,neck[i],p,.3-i*.055,.25-i*.05));
   ellipsoid(root,scales,0,.69,1.52,.30,.25,.44);
@@ -33,6 +43,12 @@ function createDragon(color,membrane,size,rainbow=false){
   for(const sign of [-1,1]){
     ellipsoid(root,eye,sign*.247,.748,1.651,.052,.042,.080);
     ellipsoid(root,plates,sign*.280,.75,1.667,.019,.043,.020);
+    ellipsoid(root,eye,sign*.291,.766,1.680,.010,.013,.012);
+    for(let row=0;row<3;row++)for(let i=0;i<5;i++){
+      const z=.22-i*.178, y=.02+row*.095;
+      const speck=ellipsoid(root,rainbow?ivory:scales,sign*(.435-row*.024),y,z,.023,.035,.063);
+      speck.rotation.y=sign*.27;
+    }
     bone(root,ivory,v(sign*.18,.85,1.48),v(sign*.30,1.12,1.19),.077,.007);
     if(rainbow){
       bone(root,crests[sign===1?0:2],v(sign*.185,.84,1.65),v(sign*.28,1.06,1.60),.058,.006);
@@ -62,8 +78,21 @@ function createDragon(color,membrane,size,rainbow=false){
       v(s*1.52,-.13,-.93),v(s*1.55,-.16,-1.53),v(s*.90,-.15,-1.18),v(s*.82,-.15,-1.47),v(0,-.08,-.91)];
     const outline=[wrist,...edge,shoulder];
     const geometry=new T.BufferGeometry();
-    const vertices=outline.slice(1).flatMap((p,i)=>[...wrist.toArray(),...outline[i].toArray(),...p.toArray()]);
-    geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geometry.computeVertexNormals();
+    const vertices=[], indices=[], steps=7;
+    for(let i=0;i<outline.length-2;i++){
+      const left=outline[i+1],right=outline[i+2],base=vertices.length/3;
+      for(let r=0;r<=steps;r++)for(let j=0;j<=steps;j++){
+        const u=r/steps,t=j/steps,p=left.clone().lerp(right,t);
+        p.lerp(wrist,1-u);
+        p.y+=Math.sin(Math.PI*u)*Math.sin(Math.PI*t)*.105;
+        vertices.push(...p.toArray());
+        if(r<steps&&j<steps){
+          const k=base+r*(steps+1)+j;
+          indices.push(k,k+1,k+steps+1,k+1,k+steps+2,k+steps+1);
+        }
+      }
+    }
+    geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geometry.setIndex(indices);geometry.computeVertexNormals();
     wing.add(new T.Mesh(geometry,skin));
     bone(wing,scales,shoulder,wrist,.12,.067);
     for(const i of [0,2,4,6])bone(wing,scales,wrist,edge[i],.050,.015);
@@ -87,8 +116,8 @@ export function createDragonRealm(){
   let seed=32556;
   const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const range=(a,b)=>a+(b-a)*rnd();
-  const rockGeo=new T.DodecahedronGeometry(1);
-  const basalt=new T.MeshStandardMaterial({color:0xffffff,roughness:.93,flatShading:true});
+  const rockGeo=weatheredRock();
+  const basalt=new T.MeshStandardMaterial({color:0xffffff,roughness:.93});
   const terrain=new T.InstancedMesh(rockGeo,basalt,168);
   const transform=new T.Object3D();
   const rocks=[0x382830,0x54404a,0x49323b,0x705054,0x2e2533];
@@ -131,13 +160,13 @@ export function createDragonRealm(){
   moon.position.set(-11,9,-38);scene.add(moon);
 
   // The palace is built into a smoking volcano above the flying dragons’ runway.
-  const ash=new T.MeshStandardMaterial({color:0x47313b,roughness:1,flatShading:true});
+  const ash=new T.MeshStandardMaterial({color:0x47313b,roughness:1});
   const brick=new T.MeshStandardMaterial({color:0x79474a,roughness:.86});
   const flare=new T.MeshBasicMaterial({color:0xff9a55});
   function mesh(geometry,material,x,y,z){
     const o=new T.Mesh(geometry,material);o.position.set(x,y,z);scene.add(o);return o;
   }
-  const volcano=new T.CylinderGeometry(1.45,7.5,8.7,11,3);
+  const volcano=new T.CylinderGeometry(1.45,7.5,8.7,32,6);
   const vertices=volcano.getAttribute('position');
   for(let i=0;i<vertices.count;i++){
     const x=vertices.getX(i),z=vertices.getZ(i);
@@ -166,7 +195,7 @@ export function createDragonRealm(){
   mesh(new T.BoxGeometry(.69,2.32,.64),brick,5.75,-.39,-6.8);
   mesh(new T.BoxGeometry(1.03,.37,.88),ash,5.75,.90,-6.8);
   mesh(new T.BoxGeometry(.61,.094,.034),flare,5.75,.945,-6.35);
-  const smokeGeo=new T.IcosahedronGeometry(1,1);
+  const smokeGeo=new T.SphereGeometry(1,20,14);
   const smokeMaterial=new T.MeshLambertMaterial({color:0x9c7c80,transparent:true,opacity:.28,depthWrite:false});
   const smoke=Array.from({length:8},()=>mesh(smokeGeo,smokeMaterial,0,7,-15));
   const dragons=[

@@ -1,3 +1,4 @@
+import {roundedProp} from './sculpt.js';
 import {createPerformance} from './character-actions.js';
 import * as T from 'three';
 
@@ -11,16 +12,16 @@ export const realmEncounters={
   fairies:{label:'Greet Queen Blossom',title:'Queen Blossom',line:'“Welcome, Geronimo. Let Blinkette light the way to Crystal Castle.”',color:0xffd5ef}
 };
 
-const bead=new T.IcosahedronGeometry(1,1);
+const bead=new T.SphereGeometry(1,18,12);
 const shard=new T.OctahedronGeometry(1);
 const blade=new T.ConeGeometry(1,1,6);
-const slab=new T.BoxGeometry(1,1,1);
+const slab=roundedProp;
 const plate=new T.CylinderGeometry(1,1,1,14);
 function mesh(parent,geo,mat,x,y,z,sx=1,sy=sx,sz=sx){
   const o=new T.Mesh(geo,mat);
   o.position.set(x,y,z);o.scale.set(sx,sy,sz);parent.add(o);return o;
 }
-const matte=color=>new T.MeshStandardMaterial({color,roughness:.84,flatShading:true});
+const matte=color=>new T.MeshStandardMaterial({color,roughness:.84});
 const glow=color=>new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.55,roughness:.49});
 
 export function decorateRealm(id,scene,creature){

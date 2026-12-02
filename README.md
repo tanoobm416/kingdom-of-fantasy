@@ -40,3 +40,9 @@ After the arch rises, choose **Meet the moth**. The moth will fly to Geronimo an
 The first tap unlocks audio. The island has a quiet instrumental loop with a flutter during the moth’s flight. Each kingdom has an original soundscape, from underwater tones in Coral Castle to an icy wind in the Giants’ kingdom. Use **Sound on/off** to control music and effects. Tap a creature or its action label to see its response and read its dialogue. Knock on Aquafin’s clamshell, ask Cackle to cast a spell, or challenge Strongheart to split a boulder.
 
 The displays are original models grounded in the first book’s characters and landmarks. References include the [Scholastic Book 1 listing](https://www.scholastic.ca/our-books/book/geronimo-stilton-and-the-kingdom-of-fantasy-1-the-kingdom-of-fantasy-9780545980258), the [Book 1 preview](https://books.google.com/books/about/The_Kingdom_of_Fantasy_Geronimo_Stilton.html?id=AvBvB2Ux7UUC), and the [series location index](https://geronimostilton.fandom.com/wiki/The_Kingdom_of_Fantasy_%28place%29).
+
+## Visual details
+
+The island and kingdom models use rounded props, smoothed rocks and foliage, and higher-resolution artwork. Rendering follows the device pixel ratio up to a capped pixel budget.
+
+Scribblehopper’s red velvet clothes, three-pointed hat and quill, Queen Cackle’s snake hair and scorpion jewelry, and Queen Aquafin’s silver scales are based on Book 1. Geronimo’s field notebook carries the name of his newspaper, The Rodent’s Gazette. The Dragon of the Rainbow’s golden coat, colored crest and silver belly follow the supplied character reference. Blossom’s blue hair and turquoise outfit use [Scholastic’s published character illustration](https://www.scholastic.ca/books/app/webroot/img/pdfs/9781338032918.pdf#page=3).

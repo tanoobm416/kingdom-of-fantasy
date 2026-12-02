@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {roundedProp,weatheredRock} from './sculpt.js';
 export function buildIsland() {
  const root=new T.Group(), v=(x,y,z)=>new T.Vector3(x,y,z);
  let seed=613029;
@@ -8,18 +9,18 @@ export function buildIsland() {
  const range=(a,b)=>a+(b-a)*rand(), pick=a=>a[Math.floor(rand()*a.length)];
  const material=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.83,...extra});
  const gold=material(0xd9a54c,{metalness:.37,roughness:.47}), pale=material(0xffd184,{metalness:.24}), blue=material(0x164f72), red=material(0x98273a), bark=[0x483024,0x67422e,0x865636,0x9d6843].map(c=>material(c));
- const leaves=[0x263e2d,0x365039,0x4d6636,0x687d38,0x849342,0x9b9f4a].map(c=>material(c,{flatShading:true}));
- const rocks=[0x534439,0x836249,0x997052,0x6d6f69,0x424c50,0xb08761].map(c=>material(c,{flatShading:true}));
- const stone=material(0x80796b,{flatShading:true}), cream=material(0xffe0af), dark=material(0x302528), black=material(0x1c171e);
- const sphere=new T.SphereGeometry(1,18,12), ico=new T.IcosahedronGeometry(1,1), chip=new T.DodecahedronGeometry(1,0), boxGeo=new T.BoxGeometry(1,1,1);
+ const leaves=[0x263e2d,0x365039,0x4d6636,0x687d38,0x849342,0x9b9f4a].map(c=>material(c));
+ const rocks=[0x534439,0x836249,0x997052,0x6d6f69,0x424c50,0xb08761].map(c=>material(c));
+ const stone=material(0x80796b), cream=material(0xffe0af), dark=material(0x302528), black=material(0x1c171e);
+ const sphere=new T.SphereGeometry(1,26,18), ico=new T.IcosahedronGeometry(1,1), chip=weatheredRock(), boxGeo=roundedProp;
  function put(p,g,m,x,y,z,sx=1,sy=1,sz=1){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);p.add(o);return o;}
  const oval=(p,m,x,y,z,a,b,c)=>put(p,sphere,m,x,y,z,a,b,c);
  const box=(p,m,x,y,z,a,b,c)=>put(p,boxGeo,m,x,y,z,a,b,c);
  const group=(p,x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g;};
- function tube(p,m,pts,r){const curve=new T.CatmullRomCurve3(pts.map(a=>v(...a)));return put(p,new T.TubeGeometry(curve,Math.max(8,pts.length*4),r,7,false),m,0,0,0);}
+ function tube(p,m,pts,r){const curve=new T.CatmullRomCurve3(pts.map(a=>v(...a)));return put(p,new T.TubeGeometry(curve,Math.max(12,pts.length*6),r,10,false),m,0,0,0);}
  function limb(p,m,a,b,r1,r2){const d=v(...b).sub(v(...a)), q=v(...a).addScaledVector(d,.5);const o=put(p,new T.CylinderGeometry(r2,r1,d.length(),12),m,...q.toArray());o.quaternion.setFromUnitVectors(v(0,1,0),d.normalize());return o;}
  function ring(p,m,x,y,z,r,w){return put(p,new T.TorusGeometry(r,w,8,40),m,x,y,z);}
- function cut(p,m,points,depth,bevel=.02){const shape=new T.Shape();points.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();return put(p,new T.ExtrudeGeometry(shape,{depth,bevelEnabled:!!bevel,bevelSegments:1,steps:1,bevelSize:bevel,bevelThickness:bevel}),m,0,0,0);}
+ function cut(p,m,points,depth,bevel=.02){const shape=new T.Shape();points.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();return put(p,new T.ExtrudeGeometry(shape,{depth,bevelEnabled:!!bevel,bevelSegments:3,steps:1,bevelSize:bevel,bevelThickness:bevel}),m,0,0,0);}
  function star(p,m,x,y,z,r,inner,n=8){const o=cut(p,m,Array.from({length:n*2},(_,i)=>{const a=i*Math.PI/n,d=i%2?inner:r;return [Math.sin(a)*d,Math.cos(a)*d];}),.018,.008);o.position.set(x,y,z);return o;}
  function batches(geo, rows, materials) {
    const matrix=new T.Matrix4(), dummy=new T.Object3D();
@@ -28,13 +29,33 @@ export function buildIsland() {
  const outline=Array.from({length:42},(_,i)=>{const a=i/42*Math.PI*2,r=1+range(-.034,.045);return [3.56*Math.cos(a)*r,2.62*Math.sin(a)*r];});
  const layers=[[1,.03],[1.015,-.13],[.93,-.58],[.77,-.98],[.47,-1.18]];
  const vertices=[],indices=[],colors=[];
- const rings=layers.map(([s,y],j)=>outline.map(([x,z])=>[s*x,y+(j?range(-.16,.15):range(-.035,.03)),s*z]));
- const addFace=(a,b,c,color)=>{const start=vertices.length/3;vertices.push(...a,...b,...c);indices.push(start,start+1,start+2);for(let i=0;i<3;i++)colors.push(color.r,color.g,color.b);};
- outline.forEach((_,i)=>{const k=(i+1)%outline.length;
- addFace([0,.015,0],rings[0][k],rings[0][i],pick(leaves).color.clone().lerp(new T.Color(0x51642e),.62));
- for(let j=0;j<layers.length-1;j++){const a=rings[j][i],b=rings[j][k],c=rings[j+1][i],d=rings[j+1][k];addFace(a,b,c,pick(rocks).color);addFace(b,d,c,pick(rocks).color);}
- addFace([0,-1.23,0],rings[4][i],rings[4][k],pick(rocks).color);});
- const terrain=new T.BufferGeometry();terrain.setAttribute('position',new T.Float32BufferAttribute(vertices,3));terrain.setAttribute('color',new T.Float32BufferAttribute(colors,3));terrain.setIndex(indices);terrain.computeVertexNormals();put(root,terrain,material(0xffffff,{vertexColors:true,side:T.DoubleSide}),0,0,0);
+ const surface=new T.Color(0x5b7435), lower=new T.Color(0x665344);
+ const rings=layers.map(([s,y],j)=>outline.map(([x,z],i)=>{
+   const ripple=Math.sin(i*.58)*Math.cos(j)*.085;
+   return [s*x,y+(j?range(-.09,.089)+ripple:range(-.024,.022)),s*z];
+ }));
+ rings.forEach((ring,j)=>ring.forEach(([x,y,z],i)=>{
+   vertices.push(x,y,z);
+   const color=(j?lower:surface).clone().lerp(rocks[(Math.floor(i/4)+j)%rocks.length].color,j?.32:.09);
+   colors.push(color.r,color.g,color.b);
+ }));
+ const top=vertices.length/3;vertices.push(0,.018,0);colors.push(surface.r,surface.g,surface.b);
+ const bottom=vertices.length/3;vertices.push(0,-1.23,0);colors.push(lower.r,lower.g,lower.b);
+ const n=outline.length;
+ outline.forEach((_,i)=>{
+   const k=(i+1)%n;
+   indices.push(top,k,i);
+   for(let j=0;j<rings.length-1;j++){
+     const a=j*n+i,b=j*n+k,c=(j+1)*n+i,d=(j+1)*n+k;
+     indices.push(a,b,c,b,d,c);
+   }
+   indices.push(bottom,(rings.length-1)*n+i,(rings.length-1)*n+k);
+ });
+ const terrain=new T.BufferGeometry();
+ terrain.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+ terrain.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ terrain.setIndex(indices);terrain.computeVertexNormals();
+ put(root,terrain,material(0xffffff,{vertexColors:true,side:T.DoubleSide}),0,0,0);
  const rocksRows=[],mossRows=[];
  for(let i=0;i<300;i++){const a=range(0,Math.PI*2),r=range(.92,1.01),y=range(-.83,-.08), f=1+y*.22;
  rocksRows.push([Math.floor(range(0,rocks.length)),3.54*Math.cos(a)*r*f,y,2.61*Math.sin(a)*r*f,range(.07,.25),range(.10,.38),range(.08,.23),range(-.3,.3),a,range(-.42,.42)]);}
@@ -90,7 +111,7 @@ export function buildIsland() {
  cut(gate,gold,archPoints(.88,1.18),.26,.031);
  const enamel=cut(gate,blue,archPoints(.78,1.17),.065,.018);enamel.position.z=.27;
  const inner=cut(gate,gold,archPoints(.648,1.16),.04,.017);inner.position.z=.334;
- const art=document.createElement('canvas');art.width=512;art.height=768;const g=art.getContext('2d');
+ const art=document.createElement('canvas');art.width=1024;art.height=1536;const g=art.getContext('2d');g.scale(2,2);
  function polygon(points,fill){g.fillStyle=fill;g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();}
  const sky=g.createLinearGradient(0,0,0,768);sky.addColorStop(0,'#315d89');sky.addColorStop(.48,'#a4c7d5');sky.addColorStop(1,'#527f80');g.fillStyle=sky;g.fillRect(0,0,512,768);
  for(let i=0;i<35;i++){g.fillStyle='rgba(241,226,200,.29)';g.beginPath();g.ellipse(range(0,512),range(50,355),range(20,81),range(7,23),range(-.2,.2),0,6.29);g.fill();}
@@ -150,6 +171,19 @@ export function buildIsland() {
  for(const s of [-1,1]){limb(mouse,suit,[s*.255,1.22,.02],[s*.335,1.015,.19],.119,.108);limb(mouse,lapel,[s*.335,1.015,.19],[s*.19,1.04,.374],.107,.077);oval(mouse,shirt,s*.19,1.036,.373,.085,.08,.083);oval(mouse,fur,s*.16,1.035,.43,.084,.078,.077);}
  const notebook=group(mouse,.026,1.083,.434);notebook.rotation.set(-.23,-.10,-.09);box(notebook,leather,0,0,0,.278,.364,.032);box(notebook,paper,0,.002,.024,.253,.343,.029);
  for(let j=0;j<5;j++){box(notebook,seam,0,-.09+j*.038,.04,.163,.003,.002);const o=ring(notebook,dark,-.10+j*.049,.174,.018,.027,.005);o.rotation.y=Math.PI/2;}
+ const journalCanvas=document.createElement('canvas');journalCanvas.width=512;journalCanvas.height=704;
+ const journal=journalCanvas.getContext('2d');
+ journal.fillStyle='#edcc89';journal.fillRect(0,0,512,704);journal.strokeStyle='#a87c54';journal.lineWidth=3;
+ for(let y=255;y<645;y+=52){journal.beginPath();journal.moveTo(38,y);journal.lineTo(474,y);journal.stroke();}
+ journal.textAlign='center';journal.fillStyle='#584337';journal.font='bold 42px Georgia';
+ journal.fillText('THE RODENT’S',256,103);journal.fillText('GAZETTE',256,155);
+ journal.font='italic 37px Georgia';journal.fillText('Field notes',256,221);
+ const journalTexture=new T.CanvasTexture(journalCanvas);journalTexture.colorSpace=T.SRGBColorSpace;journalTexture.anisotropy=4;
+ put(notebook,new T.PlaneGeometry(.246,.332),new T.MeshBasicMaterial({map:journalTexture}),0,0,.043);
+ notebook.name='Rodent’s Gazette field notebook';
+ for(const side of [-1,1])for(let i=0;i<3;i++){
+   tube(bag,pale,[[side*.143,-.114+i*.040,.117],[side*.146,-.106+i*.040,.119]],.0025);
+ }
  const head=group(mouse,0,1.58,.036);head.rotation.x=-.29;head.rotation.y=.21;
  oval(head,fur,0,.015,-.027,.285,.284,.263);
  oval(head,muzzle,0,-.091,.225,.193,.13,.211);
@@ -165,6 +199,10 @@ export function buildIsland() {
  limb(head,leather,[s*.22,.122,.204],[s*.29,.137,.037],.011,.011);
  for(let i=0;i<3;i++)oval(head,seam,s*(.078+i*.029),-.03-i*.012,.424-i*.026,.009,.009,.009);
  }
+ for(const side of [-1,1])for(let i=0;i<2;i++){
+   tube(head,seam,[[side*.138,-.057-i*.025,.390],[side*.220,-.052-i*.031,.409],
+     [side*.269,-.040-i*.038,.388]],.0032);
+ }
  tube(head,leather,[[-.037,.116,.236],[0,.149,.249],[.037,.116,.236]],.012);
  // Frog, slightly forward of the first stair.
  const frog=group(root,-.77,.055,.91);frog.rotation.y=.23;
@@ -177,6 +215,20 @@ export function buildIsland() {
  for(const s of [-1,1]){oval(frog,green,s*.114,.571,.046,.077,.088,.074);oval(frog,shirt,s*.116,.586,.094,.056,.061,.034);oval(frog,black,s*.116+.01,.596,.124,.028,.038,.014);oval(frog,green,s*.147,.112,0,.092,.115,.102);oval(frog,green,s*.143,.036,.101,.111,.04,.075);}
  tube(frog,green,[[.127,.303,.017],[.238,.325,.015],[.292,.42,.034],[.326,.491,.062]],.028);
  for(let i=0;i<4;i++)limb(frog,green,[.322,.486,.061],[.306+i*.027,.527+i*.012,.087],.017,.011);
+ const velvet=material(0x962942,{roughness:.9}), braid=material(0xe0aa59,{metalness:.21});
+ const hat=group(frog,0,.638,-.028);hat.name='Scribblehopper’s three-pointed hat';
+ oval(hat,velvet,0,.02,0,.159,.070,.109);
+ const hatShape=[[-.161,.01],[-.169,.108],[-.065,.069],[0,.169],[.069,.071],[.165,.109],[.151,.006]];
+ cut(hat,velvet,hatShape,.072,.012).position.z=-.025;
+ tube(hat,braid,[[-.149,.012,.057],[0,.003,.067],[.143,.012,.056]],.008);
+ for(const side of [-1,1]){
+   const vest=cut(frog,velvet,[[side*.032,.32],[side*.111,.303],[side*.12,.167],[side*.027,.136]],.020,.009);
+   vest.position.z=.121;
+ }
+ for(let i=0;i<3;i++)oval(frog,braid,0,.181+i*.044,.153,.012,.012,.008);
+ const quill=group(frog,.328,.49,.067);quill.rotation.z=-.54;quill.name='Scribblehopper’s quill';
+ tube(quill,braid,[[0,-.057,0],[0,.073,0],[.019,.213,.007]],.007);
+ const vane=oval(quill,shirt,.020,.137,.004,.041,.088,.013);vane.rotation.z=-.26;
  // Compass compartment and hinged stone. The face lies parallel with the island top.
  const compartment=group(root,1.96,.06,1.36);compartment.rotation.y=-.3;
  const cylinder=(p,m,x,y,z,r,h,n=32)=>put(p,new T.CylinderGeometry(r,r,h,n),m,x,y,z);
@@ -189,7 +241,7 @@ export function buildIsland() {
  const blade=cut(needle,red,[[0,.171],[.038,0],[0,-.03],[-.038,0]],.008,.002);blade.rotation.x=-Math.PI/2;
  const tailBlade=cut(needle,blue,[[0,-.161],[.039,0],[0,.032],[-.039,0]],.008,.002);tailBlade.rotation.x=-Math.PI/2;
  cylinder(compass,gold,0,.127,0,.028,.023);
- const signArt=document.createElement('canvas');signArt.width=768;signArt.height=256;const sc=signArt.getContext('2d');
+ const signArt=document.createElement('canvas');signArt.width=1536;signArt.height=512;const sc=signArt.getContext('2d');sc.scale(2,2);
  sc.fillStyle='#c49756';sc.fillRect(0,0,768,256);sc.strokeStyle='#66432c';sc.lineWidth=13;sc.strokeRect(14,14,740,228);sc.fillStyle='#39291e';sc.textAlign='center';sc.font='bold 82px Georgia';sc.fillText('Back to the',384,104);sc.fillText('golden stair.',384,198);
  const signTex=new T.CanvasTexture(signArt);signTex.colorSpace=T.SRGBColorSpace;signTex.anisotropy=4;
  const inscription=put(compartment,new T.PlaneGeometry(.65,.226),new T.MeshBasicMaterial({map:signTex}),.04,.085,.41);inscription.rotation.x=-1.31;

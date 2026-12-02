@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {createDragonRealm,dragonView} from './dragons.js';
+import {roundedProp,weatheredRock} from './sculpt.js';
 import {decorateRealm} from './realm-life.js';
 
 export const kingdoms=[
@@ -15,15 +16,15 @@ export const kingdoms=[
 
 export const vec=(x,y,z)=>new T.Vector3(x,y,z);
 
-const box=new T.BoxGeometry(1,1,1);
-const stone=new T.DodecahedronGeometry(1,0);
-const orb=new T.IcosahedronGeometry(1,1);
-const cone=new T.ConeGeometry(1,1,7);
-const cylinder=new T.CylinderGeometry(1,1,1,9);
+const box=roundedProp;
+const stone=weatheredRock();
+const orb=new T.SphereGeometry(1,22,14);
+const cone=new T.ConeGeometry(1,1,20);
+const cylinder=new T.CylinderGeometry(1,1,1,24);
 const materials=new Map();
 export function paint(color,extra){
   if(extra)return new T.MeshStandardMaterial({color,roughness:.76,...extra});
-  if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color,roughness:.88,flatShading:true}));
+  if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color,roughness:.88}));
   return materials.get(color);
 }
 export function place(group,geometry,material,x,y,z,w=1,h=w,d=w){
@@ -35,7 +36,7 @@ function groupAt(parent,x=0,y=0,z=0){
 }
 function branch(parent,a,b,color,r=.1,tip=r*.68){
   const d=vec(...b).sub(vec(...a)),mid=vec(...a).addScaledVector(d,.5);
-  const mesh=place(parent,new T.CylinderGeometry(tip,r,d.length(),6),color,...mid.toArray());
+  const mesh=place(parent,new T.CylinderGeometry(tip,r,d.length(),12),color,...mid.toArray());
   mesh.quaternion.setFromUnitVectors(vec(0,1,0),d.normalize());return mesh;
 }
 function crystal(parent,color,x,y,z,h,r){
@@ -78,7 +79,7 @@ function towers(parent,{wall,roof,width=3,kind='castle'}){
 function bell(parent,x,y,z,size,color){
   const petal=paint(color,{side:T.DoubleSide});
   const points=[new T.Vector2(.05,.52),new T.Vector2(.18,.41),new T.Vector2(.29,.18),new T.Vector2(.31,-.10),new T.Vector2(.47,-.27),new T.Vector2(.36,-.31)];
-  place(parent,new T.LatheGeometry(points,16),petal,x,y,z,size);
+  place(parent,new T.LatheGeometry(points,32),petal,x,y,z,size);
   place(parent,orb,0xe9cb64,x,y-size*.26,z,size*.105,size*.21,size*.105);
 }
 function figure(parent,x,y,z,{body=0x788956,skin=0xe5ac88,hat=0xa44e4d,size=1,tail=false,wings=false}={}){
@@ -129,6 +130,20 @@ export function diorama(id,preview=false){
     place(well,cylinder,0x33273e,0,.264,0,.18,.012,.18);
     const cackle=creature=figure(root,-1.13,0,1.02,{body:0x733e78,hat:0x33233b,size:.75});
     cackle.rotation.y=.10;
+    const serpentColors=[0x547f63,0x738747,0x438077];
+    for(let i=0;i<7;i++){
+      const a=i*.97, x=Math.cos(a)*.18,z=Math.sin(a)*.14;
+      const pts=[vec(x,1.26,z),vec(x*1.59,1.38,z*1.67),vec(x*1.88,1.54,z*1.59),vec(x*2.05,1.51,z*2.05)];
+      const hair=place(cackle,new T.TubeGeometry(new T.CatmullRomCurve3(pts),16,.034,8,false),serpentColors[i%3],0,0,0);
+      hair.name='Cackle’s snake hair';
+      place(cackle,orb,serpentColors[i%3],...pts[3].toArray(),.054,.040,.044);
+    }
+    const jewel=groupAt(cackle,0,.72,.242);jewel.name='Cackle’s scorpion jewel';
+    place(jewel,orb,0x993653,0,0,0,.049,.068,.027);
+    for(const side of [-1,1])for(let i=0;i<3;i++){
+      branch(jewel,[side*.02,.019-i*.028,0],[side*.072,.006-i*.028,.013],0xd5a65d,.007,.004);
+    }
+    branch(jewel,[0,.05,0],[.043,.092,.021],0xd5a65d,.024,.009);
     for(const side of [-1,1]){
       branch(cackle,[side*.17,1.29,.02],[side*.32,1.36,.10],0x67704c,.041,.029);
       branch(cackle,[side*.32,1.36,.10],[side*.36,1.47,.17],0x67704c,.031,.018);
@@ -144,6 +159,15 @@ export function diorama(id,preview=false){
       }
     }
     const aquafin=creature=figure(root,-1.13,.20,.99,{body:0x9a58a3,skin:0xedbc94,hat:0xe2c688,tail:true,size:.8});
+    const silver=paint(0xbcdad9,{roughness:.30,metalness:.43});
+    for(let i=0;i<6;i++)for(let j=-2;j<=2;j++){
+      const y=.42-i*.084;
+      const x=Math.max(0,.40-y)*.60+j*(.064-i*.004);
+      const scale=place(aquafin,orb,silver,x,y,.202-.013*Math.abs(j),.049,.034,.022);
+      scale.name='Aquafin’s silver tail scales';
+    }
+    place(aquafin,orb,paint(0xf9f1d4,{roughness:.28,metalness:.2}),0,1.49,.23,.067,.082,.057);
+    for(const side of [-1,1])place(aquafin,orb,silver,side*.206,1.04,.167,.046,.058,.036);
     motion.push(t=>{aquafin.position.y=.2+Math.sin(t*1.7)*.12;});
   }else if(id==='dragons'){
     place(root,new T.CylinderGeometry(.5,1.9,2,8),0x593742,0,.98,-.25);
@@ -168,6 +192,9 @@ export function diorama(id,preview=false){
       bell(root,s*1.61,.72,.27,.64,0x9d8ce1);
     }
     creature=figure(root,-.86,0,.98,{body:0x88a255,hat:0x478554,size:.52});
+    const capTrim=place(creature,new T.TorusGeometry(.225,.026,8,24),0xd0ba62,0,1.255,.003);
+    capTrim.rotation.x=Math.PI/2;
+    place(creature,orb,0xe3c86c,0,1.28,.22,.062,.053,.028);
     motion.push(t=>{petal.rotation.z=Math.sin(t*.91)*.12;});
   }else if(id==='gnomes'){
     const lodge=groupAt(root,0,0,-.12);
@@ -182,6 +209,13 @@ export function diorama(id,preview=false){
     for(let i=0;i<5;i++)place(root,orb,i%2?0xd9a576:0x91a44e,1.19+(i%2)*.29,.09,.71+Math.floor(i/2)*.25,.13,.15,.12);
     figure(root,-1.07,0,1.01,{body:0x77975e,hat:0xbc564d,size:.58});
     creature=figure(root,.92,0,1.10,{body:0xa97d65,hat:0xba8173,size:.60});
+    place(creature,orb,0xe0ceb3,0,.46,.219,.224,.282,.055);
+    const basketArm=creature.getObjectByName('Right arm');
+    const basket=groupAt(basketArm,.24,-.38,.11);basket.name='Queen Cozy’s garden basket';
+    place(basket,new T.CylinderGeometry(.13,.10,.125,18),0xa2744e,0,-.026,0);
+    const handle=place(basket,new T.TorusGeometry(.106,.013,8,20,Math.PI),0xca9a62,0,.016,.005);
+    handle.rotation.y=.12;
+    for(let i=0;i<3;i++)place(basket,orb,i%2?0x79955e:0xc2784f,(i-1)*.067,.043,.008,.040,.050,.040);
   }else if(id==='giants'){
     place(root,stone,0x6a687e,-.18,.57,-.25,1.72,1.20,1.02);
     place(root,stone,0x858298,.07,1.42,-.44,1.47,1.03,.89).rotation.z=-.22;
@@ -191,6 +225,12 @@ export function diorama(id,preview=false){
     place(root,stone,0xd9d7df,.62,1.84,.15,.64,.17,.54).rotation.z=.43;
     for(let i=0;i<5;i++)place(root,stone,0x93869c,-.65-i*.22,.12+i*.095,.90-i*.10,.25,.19,.19);
     creature=figure(root,1.05,.03,.89,{body:0x817465,skin:0xe2ac82,hat:0,size:1.15});
+    const collar=place(creature,new T.TorusGeometry(.224,.049,10,30),0x8e6463,0,.884,0);
+    collar.rotation.x=Math.PI/2;
+    const beard=place(creature,orb,0x82624c,0,.984,.172,.21,.135,.073);
+    beard.rotation.x=-.1;
+    for(let i=0;i<4;i++)place(creature,orb,0x997658,(i-1.5)*.072,.942,.204,.048,.070,.037);
+    place(creature,orb,0xccaa6e,-.035,.885,.231,.048,.051,.027);
   }else if(id==='fairies'){
     towers(root,{wall:0xc8dcdf,roof:0x9bade0,width:2.95});
     for(const s of [-1,1]){
@@ -198,7 +238,19 @@ export function diorama(id,preview=false){
       crystal(root,0xa9c9ed,s*1.76,0,.41,.84,.24);
       for(let i=0;i<3;i++)place(root,orb,i%2?0xdb95bf:0xf3bfdb,s*(1.33+i*.20),.16,.78+i*.15,.20,.18,.22);
     }
-    const fairy=creature=figure(root,-.85,.22,1.12,{body:0xcd77a0,skin:0xf4caa2,hat:0xf2ce91,wings:true,size:.62});
+    const fairy=creature=figure(root,-.85,.22,1.12,{body:0x4fafba,skin:0xf4caa2,hat:0,wings:true,size:.62});
+    const hair=place(fairy,orb,0x486fa4,0,1.161,-.114,.262,.315,.174);
+    hair.name='Blossom’s flowing blue hair';
+    for(const s of [-1,1]){
+      place(fairy,orb,0x587eb5,s*.20,.99,-.083,.083,.275,.071).rotation.z=s*.19;
+      for(let i=0;i<4;i++){
+        const a=i*Math.PI/2;
+        place(fairy,orb,0xf0b4d1,s*.129+Math.cos(a)*.031,1.35+Math.sin(a)*.031,.13,.028,.027,.021);
+      }
+      place(fairy,orb,0xf1ce77,s*.129,1.35,.156,.020);
+    }
+    place(fairy,orb,0xa9edf0,0,.715,.238,.055,.067,.032);
+    place(fairy,orb,0x5eabb6,0,.401,-.02,.350,.34,.252);
     const firefly=place(root,orb,new T.MeshBasicMaterial({color:0xffdf83}),-1.19,1.32,1.23,.057);
     motion.push(t=>{
       fairy.position.y=.26+Math.sin(t*1.4)*.13;
