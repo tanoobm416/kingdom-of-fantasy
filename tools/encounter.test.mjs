@@ -303,3 +303,21 @@ test('Strongheart splits the boulder on impact and Cackle casts after raising he
   assert.ok(spark.visible);
   assert.equal(witches.encounter.takeCue(),'cast');
 });
+
+test('jungle ground extends through and beyond the clearing at encounter height',async()=>{
+  const {buildJungle,jungleHeight}=await import('../src/jungle.js');
+  const jungle=buildJungle();
+  jungle.updateMatrixWorld(true);
+  const floor=jungle.getObjectByName('Continuous jungle ground');
+  assert.equal(floor.receiveShadow,true);
+  assert.equal(jungleHeight(-1.78,1.28),0);
+  assert.equal(jungleHeight(1.96,1.36),0);
+  const ray=new T.Raycaster();
+  for(const [x,z] of [[0,0],[-1.78,1.28],[1.96,1.36],[0,8],[7,-8],[-15,11],[18,24]]){
+    ray.set(new T.Vector3(x,10,z),new T.Vector3(0,-1,0));
+    const hit=ray.intersectObject(floor)[0];
+    assert.ok(hit,`missing ground at ${x}, ${z}`);
+    assert.ok(Math.abs(hit.point.y-jungleHeight(x,z))<.1);
+  }
+  assert.ok(jungle.children.filter(item=>item.isInstancedMesh).length>=4);
+});

@@ -11,7 +11,7 @@ export const kingdoms=[
   {id:'gnomes', name:'Gnomes', gem:'Sapphire', color:0x659cf0, sky:0x334f72, floor:0x57674a, title:'Big Bark Lodge', detail:'King Factual and Queen Cozy live beside the woodland gardens.'},
   {id:'giants', name:'Giants', gem:'Amethyst', color:0xbf91f4, sky:0x474966, floor:0x5d5c72, title:'Falcon’s Beak', detail:'Meet the giant Strongheart among the snowy crags of Falcon’s Beak.'},
   {id:'fairies', name:'Fairies', gem:'Diamond', color:0xd5f7ff, sky:0x627ca6, floor:0x738973, title:'Crystal Castle', detail:'Sunlight falls on Queen Blossom’s Crystal Castle.'},
-  {id:'island', name:'Return to the island', gem:'', color:0xeac385, sky:0x354b3e, floor:0x657d3e, title:'The golden stair', detail:''}
+  {id:'island', name:'Return to the jungle', gem:'', color:0xeac385, sky:0x354b3e, floor:0x657d3e, title:'Jungle clearing', detail:''}
 ];
 
 export const vec=(x,y,z)=>new T.Vector3(x,y,z);

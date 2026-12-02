@@ -2,6 +2,7 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {roundedProp,weatheredRock} from './sculpt.js';
+import {jungleHeight} from './jungle.js';
 export function buildIsland() {
  const root=new T.Group(), v=(x,y,z)=>new T.Vector3(x,y,z);
  let seed=613029;
@@ -26,42 +27,13 @@ export function buildIsland() {
    const matrix=new T.Matrix4(), dummy=new T.Object3D();
    materials.forEach((m,i)=>{const list=rows.filter(row=>row[0]===i);if(!list.length)return; const mesh=new T.InstancedMesh(geo,m,list.length);list.forEach(([,x,y,z,a,b,c,rx,ry,rz],j)=>{dummy.position.set(x,y,z);dummy.scale.set(a,b,c);dummy.rotation.set(rx,ry,rz);matrix.compose(dummy.position,dummy.quaternion,dummy.scale);mesh.setMatrixAt(j,matrix);});root.add(mesh);});
  }
- const outline=Array.from({length:42},(_,i)=>{const a=i/42*Math.PI*2,r=1+range(-.034,.045);return [3.56*Math.cos(a)*r,2.62*Math.sin(a)*r];});
- const layers=[[1,.03],[1.015,-.13],[.93,-.58],[.77,-.98],[.47,-1.18]];
- const vertices=[],indices=[],colors=[];
- const surface=new T.Color(0x5b7435), lower=new T.Color(0x665344);
- const rings=layers.map(([s,y],j)=>outline.map(([x,z],i)=>{
-   const ripple=Math.sin(i*.58)*Math.cos(j)*.085;
-   return [s*x,y+(j?range(-.09,.089)+ripple:range(-.024,.022)),s*z];
- }));
- rings.forEach((ring,j)=>ring.forEach(([x,y,z],i)=>{
-   vertices.push(x,y,z);
-   const color=(j?lower:surface).clone().lerp(rocks[(Math.floor(i/4)+j)%rocks.length].color,j?.32:.09);
-   colors.push(color.r,color.g,color.b);
- }));
- const top=vertices.length/3;vertices.push(0,.018,0);colors.push(surface.r,surface.g,surface.b);
- const bottom=vertices.length/3;vertices.push(0,-1.23,0);colors.push(lower.r,lower.g,lower.b);
- const n=outline.length;
- outline.forEach((_,i)=>{
-   const k=(i+1)%n;
-   indices.push(top,k,i);
-   for(let j=0;j<rings.length-1;j++){
-     const a=j*n+i,b=j*n+k,c=(j+1)*n+i,d=(j+1)*n+k;
-     indices.push(a,b,c,b,d,c);
-   }
-   indices.push(bottom,(rings.length-1)*n+i,(rings.length-1)*n+k);
- });
- const terrain=new T.BufferGeometry();
- terrain.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
- terrain.setAttribute('color',new T.Float32BufferAttribute(colors,3));
- terrain.setIndex(indices);terrain.computeVertexNormals();
- put(root,terrain,material(0xffffff,{vertexColors:true,side:T.DoubleSide}),0,0,0);
- const rocksRows=[],mossRows=[];
- for(let i=0;i<300;i++){const a=range(0,Math.PI*2),r=range(.92,1.01),y=range(-.83,-.08), f=1+y*.22;
- rocksRows.push([Math.floor(range(0,rocks.length)),3.54*Math.cos(a)*r*f,y,2.61*Math.sin(a)*r*f,range(.07,.25),range(.10,.38),range(.08,.23),range(-.3,.3),a,range(-.42,.42)]);}
- for(let i=0;i<1600;i++){const a=range(0,Math.PI*2),r=Math.sqrt(rand()),x=3.53*Math.cos(a)*r,z=2.59*Math.sin(a)*r,s=range(.022,.105);mossRows.push([Math.floor(range(0,leaves.length)),x,.038,z,s*1.6,s*.65,s,rand(),a,rand()]);}
- for(let i=0;i<125;i++){const a=range(0,6.283),s=range(.038,.08);mossRows.push([Math.floor(range(2,6)),3.54*Math.cos(a),range(-.27,.05),2.59*Math.sin(a),s,s*2.2,s,rand(),a,rand()]);}
- batches(chip,rocksRows,rocks);
+ const mossRows=[];
+ for(let i=0;i<2260;i++){
+   const x=range(-4.95,4.95),z=range(-4.15,3.85);
+   if(Math.abs(x-Math.sin(z*.24)*.82)<.82&&z>-.4)continue;
+   const size=range(.018,.087);
+   mossRows.push([Math.floor(range(0,leaves.length)),x,jungleHeight(x,z)+.034,z,size*1.6,size*.65,size,rand(),rand()*6.28,rand()]);
+ }
  const path=[[-1.8,1.84],[-.83,1.66],[-.22,1.36],[.26,.99],[.42,.60],[.29,.24],[.09,-.12]];
  const pathLights=[];
  path.forEach(([x,z],i)=>{const m=stone.clone();pathLights.push(m);const o=put(root,chip,m,x,.09,z,i===0?.54:.35,.115,i===0?.34:.26);o.rotation.y=range(-.6,.6);for(let j=0;j<4;j++){const o=box(root,rocks[1],x+range(-.25,.25),.192,z+range(-.13,.13),range(.03,.11),.006,.013);o.rotation.y=range(-1,1);}});

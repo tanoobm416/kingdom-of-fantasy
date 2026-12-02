@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {buildJungle} from './jungle.js';
 
 let seed = 72139;
 function random(){
@@ -8,7 +9,8 @@ function random(){
 const range=(a,b)=>a+(b-a)*random();
 
 export function dressLandscape(scene){
-  scene.fog=new T.FogExp2('#879c83',.031);
+  seed=72139;
+  scene.fog=new T.FogExp2('#789580',.060);
   const sky=new T.Mesh(new T.SphereGeometry(170,32,20),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,
     uniforms:{
@@ -36,29 +38,7 @@ export function dressLandscape(scene){
   }));
   scene.add(sky);
 
-  // Layered silhouettes give the foreground path a horizon and visible parallax.
-  const landGeo=new T.IcosahedronGeometry(1,1);
-  const ranges=[{r:35,c:0x67847b,count:22},{r:57,c:0x86a393,count:22},{r:83,c:0x9bae9a,count:18}];
-  for(const {r,c,count} of ranges){
-    const material=new T.MeshLambertMaterial({color:c});
-    const hills=new T.InstancedMesh(landGeo,material,count*3);
-    const part=new T.Object3D();
-    let index=0;
-    for(let i=0;i<count;i++){
-      const a=(i+range(-.48,.48))/count*Math.PI*2;
-      const distance=r+range(-5,5), x=Math.cos(a)*distance,z=Math.sin(a)*distance;
-      for(let j=0;j<3;j++){
-        part.position.set(x+range(-5,5),-8+range(-2,1),z+range(-5,5));
-        part.scale.set(range(4,10),range(5,r*.213),range(4,11));
-        part.rotation.set(range(-.22,.22),range(0,Math.PI),range(-.21,.21));
-        part.updateMatrix();
-        hills.setMatrixAt(index++,part.matrix);
-      }
-    }
-    scene.add(hills);
-  }
-  const mistPlane=new T.Mesh(new T.PlaneGeometry(230,230),new T.MeshBasicMaterial({color:'#9ba994',fog:true}));
-  mistPlane.position.y=-12;mistPlane.rotation.x=-Math.PI/2;scene.add(mistPlane);
+  scene.add(buildJungle());
 
   const grassGeo=new T.BufferGeometry();
   grassGeo.setAttribute('position',new T.Float32BufferAttribute([-.021,0,0,.021,0,0,.023,.18,.015, .021,0,0,.059,.095,0,.023,.18,.015],3));
@@ -96,7 +76,7 @@ export function dressLandscape(scene){
   for(let i=0;i<sparks.length;i+=3)starts.push([range(-12,12),range(.12,6.8),range(-12,8),range(0,6.28)]);
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(sparks,3));
   const particles=new T.Points(g,new T.ShaderMaterial({
-    uniforms:{time:{value:0},density:{value:Math.min(devicePixelRatio,1.5)}},
+    uniforms:{time:{value:0},density:{value:Math.min(globalThis.devicePixelRatio||1,1.5)}},
     transparent:true,depthWrite:false,blending:T.AdditiveBlending,
     vertexShader:`uniform float time,density; varying float strength;
       void main(){
